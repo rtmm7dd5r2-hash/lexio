@@ -280,7 +280,7 @@ img{display:block}
 .rowbtns{display:flex;gap:6px;flex:none}
 
 /* ── Экран занятия ── */
-.study-wrap{position:relative;z-index:2;width:min(760px,calc(100% - 40px));margin:0 auto;height:100%;display:flex;flex-direction:column;padding:18px 0 24px}
+.study-wrap{position:relative;z-index:2;width:min(760px,calc(100% - 40px));margin:0 auto;height:100%;display:flex;flex-direction:column;padding:18px 0 24px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .prog{margin-top:14px;height:5px;border-radius:999px;background:rgba(255,255,255,.13);overflow:hidden;flex:none}
 .prog i{display:block;height:100%;border-radius:999px;background:var(--prog);width:0%;transition:width .55s var(--ease-out)}
 .study-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;min-height:0}
@@ -686,6 +686,7 @@ select.input{appearance:none;-webkit-appearance:none}
       </div>
 
       <div class="prog reveal" style="--d:.12s"><i id="progFill"></i></div>
+      <p class="keys-hint reveal" id="tally" style="--d:.14s;margin-top:9px"></p>
 
       <!-- Панель: флэш-карточки -->
       <div class="study-area" id="panel-flash" hidden>
@@ -773,7 +774,7 @@ select.input{appearance:none;-webkit-appearance:none}
    ══════════════════════════════════════════════════════════════════ */
 'use strict';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const DAY = 86400000;
 
 /* ── Языки: постоянные «большие папки» ── */
@@ -1588,7 +1589,7 @@ window.doExport = doExport;
 window.doImportSync = doImportSync;
 
 /* ══════════════ ЗАНЯТИЯ: карточки / письмо / тест / повтор ══════════════ */
-var study = { mode: 'flash', queue: [], total: 0, doneCount: 0, wrongIds: new Set(), review: false, dir: 'wordFirst', backTo: null };
+var study = { mode: 'flash', queue: [], total: 0, doneCount: 0, wrongIds: new Set(), review: false, dir: 'transFirst', backTo: null };  /* по умолчанию: русский → язык */
 
 function studyWordsForSet(){
   const ws = wordsOf(ui.setId);
@@ -1605,7 +1606,7 @@ function startStudy(mode, words, title, theme, backTo){
   study.queue = shuffle(words).map(w => w.id);
   study.total = study.queue.length;
   study.doneCount = 0;
-  study.wrongIds = new Set();
+  study.wrongIds = new Set(); study.wrongCount = 0;
   study.backTo = backTo;
   $('view-study').dataset.theme = theme;
   $('studyName').textContent = title;
@@ -1613,7 +1614,7 @@ function startStudy(mode, words, title, theme, backTo){
   ['panel-flash','panel-write','panel-test'].forEach(p => $(p).hidden = true);
   $('panel-' + mode).hidden = false;
   $('studyEmpty').hidden = true;
-  $('dirChips').style.display = mode === 'test' ? 'none' : '';
+  $('dirChips').style.display = '';
   renderDirChips();
   renderStudyCard(true);
   go('view-study');
@@ -1636,7 +1637,7 @@ function startReview(){
   study.queue = ordered.map(w => w.id);
   study.total = study.queue.length;
   study.doneCount = 0;
-  study.wrongIds = new Set();
+  study.wrongIds = new Set(); study.wrongCount = 0;
   study.backTo = () => nav('library');
   $('studyName').textContent = 'Умный повтор';
   $('done').classList.remove('show');
@@ -1650,9 +1651,13 @@ function startReview(){
 window.startReview = startReview;
 
 function renderDirChips(){
+  const w0 = curWord();
+  const L = study.review ? 'язык' : (w0 ? LANGS[w0.lang].rus.toLowerCase() : 'язык');
+  const Lc = L.charAt(0).toUpperCase() + L.slice(1);
   document.querySelectorAll('#dirChips .chip').forEach(c => {
+    c.textContent = c.dataset.dir === 'transFirst' ? ('Русский → ' + L) : (Lc + ' → русский');
     c.classList.toggle('active', c.dataset.dir === study.dir);
-    c.onclick = () => { study.dir = c.dataset.dir; renderStudyCard(true); };
+    c.onclick = () => { study.dir = c.dataset.dir; state.settings.dir = c.dataset.dir; saveState(); renderStudyCard(true); };
   });
 }
 const curWord = () => state.words.find(w => w.id === study.queue[0]);
@@ -1664,6 +1669,7 @@ function renderStudyCard(first){
   $('studyLang').textContent = LANGS[w.lang].rus + (study.review ? ' · повтор' : '');
   $('studyCounter').textContent = (study.doneCount + 1) + ' / ' + study.total;
   $('progFill').style.width = (study.doneCount / study.total * 100) + '%';
+  $('tally').textContent = '✓ знаю: ' + study.doneCount + '  ·  ↻ ещё раз: ' + study.wrongCount;
   const g = grammarBadge(w);
   const frontIsWord = study.dir === 'wordFirst';
 
@@ -1717,6 +1723,7 @@ function advance(correct){
     study.queue.shift();
   } else {
     study.wrongIds.add(w.id);
+    study.wrongCount++;
     study.queue.push(study.queue.shift());   // «ещё раз»: слово вернётся в конце
   }
   if (!study.queue.length) finishStudy();
@@ -1842,6 +1849,7 @@ async function init(){
   state = await storageGet('state');
   if (!state){ state = blankState(); seedState(); }
   if (!state.settings) state.settings = { sortBy: 'date' };
+  if (state.settings.dir) study.dir = state.settings.dir;
   const photo = await storageGet('photo');
   if (photo) $('heroPhoto').src = photo;
   renderHero();

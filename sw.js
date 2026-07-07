@@ -1,6 +1,6 @@
 /* lexio · service worker: офлайн-кэш оболочки приложения.
    При обновлении приложения поменяйте номер версии — старый кэш удалится сам. */
-const VERSION = 'lexio-v1';
+const VERSION = 'lexio-v2';
 const ASSETS = [
   './',
   './index.html',
