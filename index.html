@@ -98,7 +98,7 @@ img{display:block}
 
 /* ── Сцена и экраны ── */
 .stage{position:relative;height:100%;overflow:hidden;background:var(--ink)}
-.scroll,.study-wrap,.sheet{overscroll-behavior:contain}
+.scroll,#view-study,.sheet{overscroll-behavior:contain}
 .view{
   position:absolute;inset:0;opacity:0;visibility:hidden;transform:scale(.985);
   transition:opacity .45s ease, transform .5s var(--ease-out), visibility 0s linear .5s;
@@ -111,7 +111,7 @@ img{display:block}
   background:linear-gradient(155deg,var(--bgA) 0%,var(--bgB) 55%,var(--bgC) 100%);
   transition:background .5s ease;
 }
-.scroll{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.scroll{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
 .wrap{width:min(980px, calc(100% - 40px));margin:0 auto;padding:22px 0 70px}
 
 .reveal{opacity:0;transform:translateY(16px)}
@@ -154,7 +154,7 @@ img{display:block}
   position:sticky;top:0;z-index:8;padding:calc(10px + env(safe-area-inset-top)) 0 12px;
 }
 .topbar::before{
-  content:"";position:absolute;inset:-22px -50vw 0;z-index:-1;
+  content:"";position:absolute;inset:-22px -24px 0;z-index:-1;
   background:linear-gradient(180deg, rgba(10,11,13,.75), rgba(10,11,13,0));
   pointer-events:none;
 }
@@ -283,7 +283,9 @@ img{display:block}
 .rowbtns{display:flex;gap:6px;flex:none}
 
 /* ── Экран занятия ── */
-.study-wrap{position:relative;z-index:2;width:min(760px,calc(100% - 40px));margin:0 auto;height:100%;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 0 24px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#view-study{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+#view-study .blob{position:fixed}
+.study-wrap{position:relative;z-index:2;width:min(760px,calc(100% - 40px));margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 0 24px}
 .prog{margin-top:14px;height:5px;border-radius:999px;background:rgba(255,255,255,.13);overflow:hidden;flex:none}
 .prog i{display:block;height:100%;border-radius:999px;background:var(--prog);width:0%;transition:width .55s var(--ease-out)}
 .study-area{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:20px}
@@ -566,7 +568,7 @@ select.input{appearance:none;-webkit-appearance:none}
     <div class="hero-stats reveal" style="--d:.7s">
       <div class="stat"><b id="stWords">0</b><span>слов в библиотеке</span></div>
       <div class="stat"><b id="stDue">0</b><span>к повтору сегодня</span></div>
-      <div class="stat"><b id="stStreak">0</b><span>дней серия занятий</span></div>
+      <div class="stat"><b id="stStreak">0</b><span id="stStreakLbl">дней серии занятий</span></div>
     </div>
   </section>
 
@@ -589,7 +591,7 @@ select.input{appearance:none;-webkit-appearance:none}
 
       <div class="due reveal" style="--d:.26s" id="dueBanner">
         <div><b id="dueTitle">К повтору сегодня — 0 слов</b><span>Умный повтор подобрал их по кривой забывания</span></div>
-        <button class="btn btn-light btn-sm" data-nav="review">Повторить</button>
+        <button class="btn btn-light btn-sm" data-nav="review" id="btnDueReview">Повторить</button>
       </div>
 
       <div class="folders" id="langFolders"><!-- папки языков рендерит JS --></div>
@@ -658,15 +660,15 @@ select.input{appearance:none;-webkit-appearance:none}
       <p class="h-sub reveal" style="--d:.16s" id="setSub">—</p>
 
       <div class="modebtns reveal" style="--d:.24s">
-        <button class="modebtn" data-mode="flash">
+        <button class="modebtn" data-mode="flash" aria-label="Режим: флэш-карточки">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="15" height="13" rx="2.5"/><path d="M8 21h13a1.5 1.5 0 0 0 1.5-1.5V9"/></svg>
           <b>Карточки</b><span>переворот и повтор</span>
         </button>
-        <button class="modebtn" data-mode="write">
+        <button class="modebtn" data-mode="write" aria-label="Режим: письмо с умной проверкой">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           <b>Письмо</b><span>умная проверка</span>
         </button>
-        <button class="modebtn" data-mode="test">
+        <button class="modebtn" data-mode="test" aria-label="Режим: тест с вариантами">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
           <b>Тест</b><span>выбор из вариантов</span>
         </button>
@@ -795,7 +797,7 @@ select.input{appearance:none;-webkit-appearance:none}
    ══════════════════════════════════════════════════════════════════ */
 'use strict';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const DAY = 86400000;
 
 /* ── Языки: постоянные «большие папки» ── */
@@ -1176,9 +1178,12 @@ const srsChip = w => {
 function renderHero(){
   $('stWords').textContent = state.words.length;
   const due = dueWords().length;
+  const streak = currentStreak();
   $('stDue').textContent = due;
-  $('stStreak').textContent = currentStreak();
-  $('heroReviewBtn').textContent = due ? 'Повторить сегодня · ' + due : 'Повторить сегодня';
+  $('stStreak').textContent = streak;
+  $('stStreakLbl').textContent = plural(streak, 'день', 'дня', 'дней') + ' серии занятий';
+  $('heroReviewBtn').textContent = due ? 'Повторить сегодня · ' + due : 'Всё повторено';
+  $('heroReviewBtn').disabled = !due;
 }
 
 /* ── Библиотека ── */
@@ -1187,6 +1192,8 @@ function renderLibrary(){
   $('libSub').textContent = state.words.length + ' ' + plural(state.words.length,'слово','слова','слов') + ' · серия ' + currentStreak() + ' ' + plural(currentStreak(),'день','дня','дней');
   $('dueTitle').textContent = due ? ('К повтору сегодня — ' + due + ' ' + plural(due,'слово','слова','слов')) : 'Сегодня всё повторено';
   $('dueBanner').style.display = '';
+  $('btnDueReview').disabled = !due;
+  $('btnDueReview').textContent = due ? 'Повторить' : 'Готово';
   const box = $('langFolders');
   box.innerHTML = LANG_ORDER.map((lg, i) => {
     const meta = LANGS[lg];
@@ -1194,7 +1201,7 @@ function renderLibrary(){
     const words = state.words.filter(w => w.lang === lg);
     const d = dueWords(lg).length;
     const prog = langProgress(lg);
-    return `<button class="folder reveal" style="--d:${.32 + i*.08}s" onclick="openLang('${lg}')">
+    return `<button class="folder reveal" style="--d:${.32 + i*.08}s" onclick="openLang('${lg}')" aria-label="Открыть язык ${meta.name}">
       ${ARROW}${d ? `<span class="due-pill">${d} к повтору</span>` : ''}
       ${STRIPES[lg]}
       <h3>${meta.name}</h3>
@@ -1247,7 +1254,7 @@ function renderLang(){
     grid.innerHTML = sets.map((s, i) => {
       const ws = wordsOf(s.id);
       const f = s.folderId ? state.folders.find(x => x.id === s.folderId) : null;
-      return `<button class="setcard reveal" style="--d:${.32 + Math.min(i,6)*.06}s" onclick="openSet('${s.id}')">
+      return `<button class="setcard reveal" style="--d:${.32 + Math.min(i,6)*.06}s" onclick="openSet('${s.id}')" aria-label="Открыть набор ${escapeHtml(s.name)}">
         ${ARROW}
         ${f && !ui.folderId ? `<span class="tagf">${escapeHtml(f.name)}</span>` : ''}
         <h4>${escapeHtml(s.name)}</h4>
@@ -1372,6 +1379,15 @@ window.submitRenameFolder = (id) => {
   f.name = name; touch(f); saveState(); closeSheet(); renderLang(); toast('Папка переименована');
 };
 window.removeFolder = (id) => {
+  const f = state.folders.find(x => x.id === id);
+  const cnt = state.sets.filter(x => x.folderId === id).length;
+  openSheet(`<h3>Удалить папку?</h3><p class="sub">«${escapeHtml(f.name)}» будет удалена. ${cnt ? 'Её наборы (' + cnt + ') вернутся в корень языка, слова не пострадают.' : 'Она пуста.'}</p>
+    <div class="actions">
+      <button class="btn btn-glass" onclick="openManageFolders()">Отмена</button>
+      <button class="btn btn-danger" onclick="doRemoveFolder('${id}')">Удалить</button>
+    </div>`);
+};
+window.doRemoveFolder = (id) => {
   deleteFolder(id);
   if (ui.folderId === id) ui.folderId = null;
   closeSheet(); renderLang(); toast('Папка удалена, наборы перенесены в корень');
@@ -1436,7 +1452,7 @@ window.openWordModal = (wordId = null) => {
     <div class="field"><label>Перевод (русский)</label><input class="input" id="mT" value="${w ? escapeHtml(w.t) : ''}" placeholder="дом"></div>
     ${genderChips}${groupChips}
     <div class="field"><label>Пример (необязательно)</label><input class="input" id="mEx" value="${w ? escapeHtml(w.ex) : ''}" placeholder="Пример предложения"></div>
-    <div class="actions"><button class="btn btn-light btn-block" onclick="submitWord(${w ? `'${w.id}'` : 'null'})">${w ? 'Сохранить' : 'Добавить'}</button></div>`);
+    <div class="actions"><button class="btn btn-light" onclick="submitWord(${w ? `'${w.id}'` : 'null'})">${w ? 'Сохранить' : 'Добавить'}</button>${w ? '' : '<button class="btn btn-glass" onclick="closeSheet()">Готово</button>'}</div>`);
   ['mGender','mNumber','mGroup'].forEach(gid => {
     const box = $(gid); if (!box) return;
     box.querySelectorAll('.chip').forEach(c => c.onclick = () => {
@@ -1455,10 +1471,16 @@ window.submitWord = (wordId) => {
   if (wordId){
     const w = state.words.find(x => x.id === wordId);
     Object.assign(w, data); touch(w); saveState(); toast('Слово обновлено');
+    closeSheet();
   } else {
-    addWord(ui.setId, data); toast('Слово добавлено');
+    addWord(ui.setId, data);
+    toast('Добавлено: ' + data.w);
+    /* серийный ввод: форма остаётся, поля чистятся, курсор в «Слово» */
+    $('mW').value = ''; $('mT').value = ''; $('mEx').value = '';
+    ['mGender','mNumber','mGroup'].forEach(g => { const b = $(g); if (b) b.querySelectorAll('.chip').forEach(x => x.classList.remove('active')); });
+    $('mW').focus();
   }
-  closeSheet(); renderSet();
+  renderSet();
 };
 window.confirmDeleteWord = (id) => {
   const w = state.words.find(x => x.id === id);
@@ -1577,6 +1599,9 @@ function openSettings(){
         <button class="btn btn-glass btn-sm" onclick="doExport()">Экспорт</button>
         <button class="btn btn-glass btn-sm" onclick="doImportSync()">Импорт</button>
       </div></div>
+    <div class="field"><label>Обновление</label>
+      <div class="actions" style="margin-top:0"><button class="btn btn-glass btn-sm btn-block" onclick="forceAppUpdate()">Принудительно обновить приложение</button></div>
+      <p class="sub" style="margin-top:8px">Скачивает свежую версию с сайта. Слова и прогресс не трогаются — чистится только кэш файлов.</p></div>
     <div class="field"><label>Установка на iPhone / iPad</label>
       <p class="sub" style="margin-top:0">Открой сайт в Safari → кнопка «Поделиться» → «На экран “Домой”». Приложение получит иконку и будет работать офлайн.</p></div>`);
   $('mPhotoFile').onchange = () => {
@@ -1781,7 +1806,7 @@ function submitWrite(){
   } else if (res.verdict === 'almost'){
     v.className = 'verdict show almost';
     v.innerHTML = `<div class="vt">${escapeHtml(res.note)}</div>Твой ответ: ${d.user}<br>Правильно: <b>${d.correct}</b>`;
-    $('wBtns').innerHTML = `<button class="btn btn-glass" id="wOverride">Я ответил верно</button><button class="btn btn-acc" id="wNext">Дальше</button>`;
+    $('wBtns').innerHTML = `<button class="btn btn-glass" id="wOverride">Я ответил верно</button><button class="btn btn-acc" id="wNext">Ещё раз позже</button>`;
     $('wNext').onclick = () => advance(false);
     $('wOverride').onclick = () => advance(true);
   } else {
@@ -1814,6 +1839,7 @@ function answerTest(btn){
 }
 
 function finishStudy(){
+  $('view-study').scrollTop = 0;   /* оверлей завершения всегда в кадре */
   $('progFill').style.width = '100%';
   const wrong = study.wrongIds.size;
   $('doneTitle').textContent = study.review ? 'Повтор завершён' : 'Занятие завершено';
@@ -1829,8 +1855,8 @@ $('doneAgain').onclick = () => {
     startStudy(study.mode, studyWordsForSet(), set.name, set.lang, study.backTo);
   }
 };
-$('doneExit').onclick = () => { if (study.backTo) study.backTo(); else nav('library'); };
-$('studyBack').onclick = () => { if (study.backTo) study.backTo(); else nav('library'); };
+$('doneExit').onclick = () => { $('done').classList.remove('show'); if (study.backTo) study.backTo(); else nav('library'); };
+$('studyBack').onclick = () => { $('done').classList.remove('show'); if (study.backTo) study.backTo(); else nav('library'); };
 
 /* Клавиатура для карточек */
 document.addEventListener('keydown', e => {
@@ -1839,6 +1865,13 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space'){ e.preventDefault(); $('fcard').classList.toggle('flipped'); }
   if (e.code === 'ArrowRight') answerFlash(true);
   if (e.code === 'ArrowLeft')  answerFlash(false);
+});
+/* Enter = «Дальше» в письме, когда показан результат: поле заблокировано и не ловит клавиши */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (!$('view-study').classList.contains('active') || study.mode !== 'write') return;
+  if ($('done').classList.contains('show')) return;
+  if ($('wInput').disabled){ e.preventDefault(); const n = $('wNext'); if (n) n.click(); }
 });
 
 /* ── Параллакс героя (мышь/трекпад; на тач и reduced motion выключен) ── */
@@ -1867,6 +1900,22 @@ function toast(msg){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
 }
+
+/* ── Принудительное обновление: чистим кэш файлов, данные не трогаем ── */
+window.forceAppUpdate = async function(){
+  toast('Обновляю приложение…');
+  try {
+    if ('serviceWorker' in navigator){
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for (const r of regs) await r.unregister();
+    }
+    if (window.caches){
+      const keys = await caches.keys();
+      for (const k of keys) await caches.delete(k);
+    }
+  } catch (e) {}
+  location.reload();
+};
 
 /* ── Запуск приложения ── */
 async function init(){

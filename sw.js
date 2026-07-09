@@ -1,6 +1,9 @@
-/* lexio · service worker: офлайн-кэш оболочки приложения.
-   При обновлении приложения поменяйте номер версии — старый кэш удалится сам. */
-const VERSION = 'lexio-v3';
+/* lexio · service worker v4
+   Стратегия против «залипания» старых версий:
+   — страница (index.html) грузится СНАЧАЛА из сети, кэш — только офлайн-запас;
+   — при установке файлы качаются в обход HTTP-кэша (cache:'reload');
+   — остальные файлы (фото, иконки) — из кэша для скорости. */
+const VERSION = 'lexio-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -12,7 +15,11 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(VERSION)
+      .then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -26,6 +33,21 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+
+  const isPage = e.request.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/');
+  if (isPage){
+    /* Сеть в приоритете: свежая версия всегда, кэш — только без интернета */
+    e.respondWith(
+      fetch(new Request(e.request, { cache: 'no-store' }))
+        .then(resp => {
+          const copy = resp.clone();
+          caches.open(VERSION).then(c => c.put('./index.html', copy));
+          return resp;
+        })
+        .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(cached => {
       if (cached) return cached;
@@ -33,7 +55,7 @@ self.addEventListener('fetch', e => {
         const copy = resp.clone();
         caches.open(VERSION).then(c => c.put(e.request, copy));
         return resp;
-      }).catch(() => (e.request.mode === 'navigate' ? caches.match('./index.html') : undefined));
+      }).catch(() => undefined);
     })
   );
 });
